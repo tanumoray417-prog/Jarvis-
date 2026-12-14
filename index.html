@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>JARVIS</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 30%,#12345a,#06101f 65%);color:#eaf6ff;font-family:system-ui,Arial;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:min(100%,460px);text-align:center}.eyebrow{letter-spacing:.35em;color:#65caff;font-size:12px}.title{font-size:38px;letter-spacing:.18em;margin:8px 0}.status{color:#9bc9e8;font-size:14px;min-height:24px}
+.core{width:210px;height:210px;border:2px solid #4dbdff;border-radius:50%;margin:28px auto;display:grid;place-items:center;box-shadow:0 0 18px #1599ff, inset 0 0 25px #1475ad;position:relative}
+.core:before,.core:after{content:"";position:absolute;border:1px solid #287eaf;border-radius:50%;inset:13px}.core:after{inset:28px;border-style:dashed;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.orb{font-size:48px;color:#8bdcff;text-shadow:0 0 20px #38bfff}
+button{border:1px solid #4dbdff;background:#0d3150;color:#eaf6ff;border-radius:28px;padding:14px 20px;font-size:16px;margin:7px;cursor:pointer}
+button.primary{background:#087dbb;box-shadow:0 0 18px #087dbb}.panel{background:#0b1d31;border:1px solid #1b5277;border-radius:16px;padding:16px;margin-top:18px;text-align:left}.reply{min-height:48px;color:#d9efff;line-height:1.5}.small{font-size:12px;color:#8fb4cc;line-height:1.5}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #28658b;background:#061426;color:white;font-size:16px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">PERSONAL AI ASSISTANT</div>
+  <div class="title">J.A.R.V.I.S.</div>
+  <div class="status" id="status">Systems ready, Ma'am.</div>
+  <div class="core"><div class="orb">J</div></div>
+  <button class="primary" id="listen">🎙️ Talk to JARVIS</button>
+  <button id="greet">Good morning</button>
+  <div class="panel">
+    <div class="small">JARVIS RESPONSE</div>
+    <div class="reply" id="reply">Good morning, Ma'am! Main JARVIS hoon. Aapki kya help kar sakta hoon?</div>
+    <input id="message" placeholder="Type your message..." autocomplete="off">
+    <button id="send">Send</button>
+  </div>
+  <p class="small">Starter prototype: voice support depends on your Android browser and internet connection. Full AI answers and hands-free wake-word support need a secure AI backend and additional Android integration.</p>
+</main>
+<script>
+const statusEl=document.getElementById('status'), replyEl=document.getElementById('reply');
+function speak(text){
+  replyEl.textContent=text;
+  if(!('speechSynthesis' in window)){statusEl.textContent='Voice output is not supported in this browser.';return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-IN'; u.rate=.9; u.pitch=.78;
+  speechSynthesis.speak(u);
+  statusEl.textContent='Speaking, Ma'am...';
+  u.onend=()=>statusEl.textContent='Systems ready, Ma'am.';
+}
+function respond(raw){
+ const q=raw.trim().toLowerCase();
+ if(!q)return;
+ if(q.includes('good morning')||q.includes('morning')) speak('Good morning, Ma’am! Main JARVIS hoon. Aaj main aapki kya help kar sakta hoon?');
+ else if(q.includes('time')||q.includes('samay')) speak('Ma’am, abhi time hai '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+'.');
+ else if(q.includes('date')||q.includes('tarikh')||q.includes('today')) speak('Ma’am, aaj '+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' hai.');
+ else if(q.includes('your name')||q.includes('naam')) speak('Ma’am, mera naam JARVIS hai. Main aapka personal assistant hoon.');
+ else if(q.includes('hello')||q.includes('hi')||q.includes('hey')) speak('Hello Ma’am! Yes, boliye. Main sun raha hoon.');
+ else speak('Ma’am, maine aapki baat sun li hai. Is starter version mein abhi basic commands available hain. Full AI brain connect karne ke liye secure setup next step hoga.');
+}
+document.getElementById('send').onclick=()=>{const v=document.getElementById('message').value;document.getElementById('message').value='';respond(v)};
+document.getElementById('message').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('send').click()});
+document.getElementById('greet').onclick=()=>speak('Good morning, Ma’am! Main JARVIS hoon. Aapka personal AI assistant. Aaj main aapki kya help kar sakta hoon?');
+document.getElementById('listen').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){statusEl.textContent='Speech recognition unavailable. Try Chrome with internet.';return;}
+ const rec=new SR();rec.lang='en-IN';rec.interimResults=false;rec.maxAlternatives=1;
+ statusEl.textContent='Listening, Ma’am...';
+ rec.onresult=e=>{const heard=e.results[0][0].transcript;statusEl.textContent='You said: '+heard;respond(heard)};
+ rec.onerror=e=>statusEl.textContent='Mic issue: '+e.error+'. Check microphone permission.';
+ rec.onend=()=>{if(statusEl.textContent.startsWith('Listening'))statusEl.textContent='Systems ready, Ma’am.'};
+ rec.start();
+};
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
